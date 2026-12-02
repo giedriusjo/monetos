@@ -7,7 +7,7 @@ Statinis puslapis (GitHub Pages), kuris rodo ir keičia tavo Google Sheets lente
 - „Redaguoti“: paspaudus eilutę galima keisti visus laukus.
 - Pakeitimai iš karto įrašomi į Google Sheets. Jei ryšio nėra, jie palaukia ir išsiunčiami vėliau.
 - Ateities metai paslėpti, juos įjungia mygtukas „Ateities metai“.
-- Monetų nuo 2026 m. nuotraukos: maža apvali nuotrauka prie temos, paspaudus – didelė.
+- Monetų nuotraukos (visų metų): maža apvali nuotrauka prie temos, paspaudus – didelė.
 - Galima įdiegti telefone kaip programėlę. Ji veikia ir be interneto: rodo paskutinę kopiją, o pakeitimus išsiunčia atsiradus ryšiui.
 
 ## Failai
@@ -61,7 +61,7 @@ Programėlė atsidaro be naršyklės juostos. Be interneto ji rodo paskutinį ka
 
 ## Nuotraukos
 
-- Nuotraukų nuorodos laikomos „Euro“ lapo **I stulpelyje**. Jos rodomos tik 2026 m. ir vėlesnėms monetoms.
+- Nuotraukų nuorodos laikomos „Euro“ lapo **I stulpelyje**. Jos rodomos visų metų monetoms.
 - `setup()` įjungia savaitinį automatinį pildymą (pirmadieniais apie 6 val.). Apps Script peržiūri oficialų ECB puslapį `comm_<metai>` ir įrašo nuotrauką ten, kur I langelis tuščias, o šalis ir tema sutampa.
 - Iš karto užpildyti galima per **Nustatymai → Užpildyti nuotraukas dabar**.
 - Ateities monetų ECB dažnai dar neturi. Tada nuotraukos nebus, kol jos nepaskelbs. Bet kokią nuorodą (pvz., iš Numista) gali įrašyti ir ranka: I stulpelyje arba puslapyje per **Redaguoti → Nuotraukos nuoroda**.

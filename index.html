@@ -72,7 +72,9 @@ details[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
 .m{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}.mt{min-width:0}.edbox label[hidden]{display:none}
 .ph{flex:none;width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--line);cursor:zoom-in;border:1px solid var(--line)}
 .pv{position:fixed;inset:0;z-index:30;background:rgb(0 0 0/.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}.pv[hidden]{display:none}.pv img{max-width:min(92vw,520px);max-height:70vh;border-radius:50%;background:#222}.pv p{color:#fff;margin:0;text-align:center;max-width:520px;font-size:15px}
-.setup{border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px;display:grid;gap:10px}.setup[hidden]{display:none}.setup .edb{flex-wrap:wrap}.setup h2{margin:0;font-size:18px}.setup label{display:grid;gap:4px;font-size:14px;color:var(--mute)}.setup input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:44px}.setup p{margin:0;font-size:14px;color:var(--mute)}
+.setup{border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px;display:grid;gap:10px}.setup[hidden]{display:none}.setup .edb{flex-wrap:wrap}.setup h2{margin:0;font-size:18px}.setup label{display:grid;gap:4px;font-size:14px;color:var(--mute)}.setup input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:44px}.setup .tg{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px;min-height:44px}.setup .tg input{width:22px;height:22px;min-height:0;margin:0;accent-color:#99cc00}
+.row{touch-action:manipulation}.row .i.tap{outline:2px dashed var(--ink);outline-offset:-3px}
+.setup p{margin:0;font-size:14px;color:var(--mute)}
 </style></head><body>
 <div class="wrap">
 <details class="top" id="top"><summary class="tops"><header><svg class="coin" id="coin" viewBox="0 0 120 120" role="img" aria-label="2 eurų moneta"></svg><div><h1>2 € proginės monetos</h1><div class="stats" id="stats"></div></div></header></summary>
@@ -91,6 +93,7 @@ details[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
 <p>Įrašyk Apps Script nuorodą ir slaptą raktą (žr. README). Jie saugomi tik šioje naršyklėje.</p>
 <label>Apps Script nuoroda (…/exec)<input id="sUrl" type="url" autocomplete="off" required></label>
 <label>Slaptas raktas<input id="sTok" autocomplete="off" required></label>
+<label class="tg"><input type="checkbox" id="sPh"> Rodyti monetų nuotraukas</label>
 <div class="edb"><button type="button" class="chip" id="sPhotos">Užpildyti nuotraukas dabar</button><button type="button" class="chip" id="sCancel">Atšaukti</button><button type="submit" class="chip pri">Išsaugoti</button></div></form>
 <div id="years"></div>
 <div id="ed" class="ed" hidden><form id="edf" class="edbox"><h2>Redaguoti monetą</h2><label>Šalis<input name="c" autocomplete="off"></label><label>Kaina<input name="i" autocomplete="off"></label><label>Tema<textarea name="m" rows="3"></textarea></label><label>Pastaba / data<input name="d" autocomplete="off"></label><label id="edpL">Nuotraukos nuoroda<input name="p" type="url" autocomplete="off" placeholder="https://…"></label><p class="edn" id="edn"></p><div class="edb"><button type="button" class="chip" id="edc">Atšaukti</button><button type="submit" class="chip pri">Išsaugoti</button></div></form></div>
@@ -113,7 +116,7 @@ const NOWY=new Date().getFullYear();
 const isFut=g=>parseInt(g.t,10)>NOWY;
 const vis=()=>D.filter(g=>showFut||!isFut(g));
 const count=(rows,s)=>rows.filter(r=>r.s===s).length;
-const F=['c','i','m','d','p'];const PHOTO_FROM=2000;
+const F=['c','i','m','d','p'];let showPh=store.get('photos',true);const PHOTO_FROM=2000;
 let pending=store.get('pending',{});
 const api=()=>store.get('url',CONFIG.API_URL||''),tok=()=>store.get('token','');
 
@@ -139,7 +142,7 @@ function render(){
   const open=q||openSet.has(g.t)?' open':'';
   return `<details data-t="${esc(g.t)}"${open}><summary><span class="y">${esc(y)}</span>${tag.length?`<span class="tag">${esc(tag.join(' '))}</span>`:''}<span class="cnt">${h} / ${g.r.length}</span><span class="mini"><i style="width:${pct.toFixed(1)}%"></i></span></summary>
 <div class="grid th"><span>Šalis</span><span>Kaina</span><span>Tema</span></div>
-${rows.map(({r,ri})=>{const v=disp(r),ph=parseInt(g.t,10)>=PHOTO_FROM&&/^https:\/\//.test(r.p||'')?`<img class="ph" loading="lazy" referrerpolicy="no-referrer" alt="" onerror="this.remove()" src="${esc(r.p)}">`:'';return `<div class="grid row s${r.s}" tabindex="0" role="button" data-g="${gi}" data-r="${ri}"><span class="c">${esc(r.c)}</span><span class="i">${esc(v.i)}</span><span class="m"><span class="mt">${esc(v.m)}</span>${ph}</span></div>`}).join('')}</details>`;
+${rows.map(({r,ri})=>{const v=disp(r),ph=showPh&&parseInt(g.t,10)>=PHOTO_FROM&&/^https:\/\//.test(r.p||'')?`<img class="ph" loading="lazy" referrerpolicy="no-referrer" alt="" onerror="this.remove()" src="${esc(r.p)}">`:'';return `<div class="grid row s${r.s}" tabindex="0" role="button" data-g="${gi}" data-r="${ri}"><span class="c">${esc(r.c)}</span><span class="i">${esc(v.i)}</span><span class="m"><span class="mt">${esc(v.m)}</span>${ph}</span></div>`}).join('')}</details>`;
  }).join('');
  $('#years').innerHTML=html||(D.length?'<p class="empty">Nieko nerasta.</p>':'<p class="empty">Duomenų dar nėra. Atidaryk „Nustatymai“ ir prijunk Google Sheets.</p>');
  stats();
@@ -214,7 +217,12 @@ function inlineEdit(el){const g=+el.dataset.g,r=+el.dataset.r,rec=D[g].r[r],cell
 $('#years').addEventListener('click',e=>{const el=e.target.closest('.row');if(!el||e.target.closest('textarea'))return;
  if(e.target.closest('.ph')){const rec=D[+el.dataset.g].r[+el.dataset.r];$('#pvImg').src=rec.p;$('#pvCap').textContent=rec.c+' – '+disp(rec).m;$('#pv').hidden=false;return;}
  if(editMode)return openEd(el);
- if(e.target.closest('.i'))cycle(el);else if(e.target.closest('.m'))inlineEdit(el);});
+ if(e.target.closest('.i'))tapPrice(el);else if(e.target.closest('.m'))inlineEdit(el);});
+let lastTap={el:null,t:0},tapT=null;
+function tapPrice(el){const now=Date.now(),cell=el.querySelector('.i');
+ if(lastTap.el===el&&now-lastTap.t<450){lastTap={el:null,t:0};clearTimeout(tapT);cell.classList.remove('tap');cycle(el);return;}
+ document.querySelectorAll('.row .i.tap').forEach(x=>x.classList.remove('tap'));
+ lastTap={el,t:now};cell.classList.add('tap');clearTimeout(tapT);tapT=setTimeout(()=>cell.classList.remove('tap'),450);}
 $('#years').addEventListener('keydown',e=>{const el=e.target.closest('.row');if(el&&(e.key==='Enter'||e.key===' ')&&e.target===el){e.preventDefault();editMode?openEd(el):cycle(el);}});
 $('#years').addEventListener('toggle',e=>{const d=e.target;if(d.tagName!=='DETAILS'||q)return;d.open?openSet.add(d.dataset.t):openSet.delete(d.dataset.t);saveUI();},true);
 $('#undo').addEventListener('click',()=>{const u=undoStack.pop();if(!u)return;const el=document.querySelector(`.row[data-g="${u[0]}"][data-r="${u[1]}"]`);
@@ -238,8 +246,9 @@ $('#q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();rende
 $('#fut').setAttribute('aria-pressed',showFut);
 $('#fut').addEventListener('click',()=>{showFut=!showFut;$('#fut').setAttribute('aria-pressed',showFut);saveUI();render();});
 $('#reload').addEventListener('click',()=>readSheet());
-function showSetup(){$('#sUrl').value=api();$('#sTok').value=tok();$('#setup').hidden=false;$('#top').open=true;}
+function showSetup(){$('#sUrl').value=api();$('#sTok').value=tok();$('#sPh').checked=showPh;$('#setup').hidden=false;$('#top').open=true;}
 $('#cfg').addEventListener('click',showSetup);
+$('#sPh').addEventListener('change',e=>{showPh=e.target.checked;store.set('photos',showPh);render();});
 $('#sCancel').addEventListener('click',()=>{$('#setup').hidden=true;});
 $('#setup').addEventListener('submit',e=>{e.preventDefault();store.set('url',$('#sUrl').value.trim());store.set('token',$('#sTok').value.trim());$('#setup').hidden=true;readSheet();});
 $('#top').open=store.get('top',false);
