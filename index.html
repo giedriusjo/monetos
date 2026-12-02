@@ -113,7 +113,7 @@ const NOWY=new Date().getFullYear();
 const isFut=g=>parseInt(g.t,10)>NOWY;
 const vis=()=>D.filter(g=>showFut||!isFut(g));
 const count=(rows,s)=>rows.filter(r=>r.s===s).length;
-const F=['c','i','m','d','p'];const PHOTO_FROM=2026;
+const F=['c','i','m','d','p'];const PHOTO_FROM=2000;
 let pending=store.get('pending',{});
 const api=()=>store.get('url',CONFIG.API_URL||''),tok=()=>store.get('token','');
 
