@@ -140,7 +140,7 @@ ${rows.map(({r,ri})=>`<div class="grid row s${r.s}" tabindex="0" role="button" d
 function setRow(el,g,r,s){D[g].r[r].s=s;el.className='grid row s'+s;
  const det=el.closest('details'),grp=D[g];det.querySelector('.cnt').textContent=count(grp.r,1)+' / '+grp.r.length;
  det.querySelector('.mini i').style.width=(count(grp.r,1)/grp.r.length*100).toFixed(1)+'%';stats();queueSheet(g,r);}
-function cycle(el){const g=+el.dataset.g,r=+el.dataset.r,old=D[g].r[r].s;undoStack.push([g,r,old]);setRow(el,g,r,(old+1)%3);$('#undo').style.display='inline-flex';queue();}
+function cycle(el){const g=+el.dataset.g,r=+el.dataset.r,old=D[g].r[r].s;undoStack.push([g,r,old]);setRow(el,g,r,({0:2,2:1,1:0})[old]);$('#undo').style.display='inline-flex';queue();}
 function buildDoc(){return '<!DOCTYPE html>\n<html lang="lt"><head>'+HEAD+'<style>'+CSS+'</style></head><body>\n<template id="shell">'+shellT.innerHTML+'</template>\n<script id="data" type="application/json">'+JSON.stringify(D).replace(/</g,'\\u003c')+'</'+'script>\n<script id="app">'+APP+'</'+'script></body></html>';}
 function queue(){dirty=true;$('#save').textContent=art?'Bus išsaugota…':'Neišsaugoma šiame peržiūros lange';clearTimeout(timer);if(art)timer=setTimeout(flush,2500);}
 async function flush(){if(!art||!dirty)return;dirty=false;$('#save').textContent='Saugoma…';saveUI();
