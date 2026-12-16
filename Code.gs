@@ -662,6 +662,8 @@ function applyRequests_(reqs) {
       const v = ((q.updateCells.rows || [])[0] || {}).values || [{}];
       const u = (v[0] || {}).userEnteredValue;
       const cell = cellOf(q.updateCells.range);
+      const nf = ((v[0] || {}).userEnteredFormat || {}).numberFormat;
+      if (nf && nf.pattern) cell.setNumberFormat(nf.pattern);
       if (!u) cell.setValue('');
       else if ('numberValue' in u) cell.setValue(u.numberValue);
       else cell.setValue(String(u.stringValue || ''));
