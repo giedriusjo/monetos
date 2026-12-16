@@ -7,6 +7,9 @@
  *    - palygina su skirtuku „Euro“ ir įrašo į skirtuką „Naujienos“ su būsena ir nuotrauka;
  *    - (nebūtina) atsiunčia el. laišką su santrauka.
  *
+ * 3) Web app kolekcijos puslapiui (GitHub): doGet grąžina sąrašą, doPost įrašo spalvas/reikšmes.
+ *    Apsaugota slaptažodžiu (meniu „Puslapio (Web app) slaptažodis“).
+ *
  * 2) „Perkelti pažymėtas į Euro“:
  *    - skirtuke „Naujienos“ įrašai temą (K), jei nori – planuojamą datą (L), uždedi varnelę (M);
  *    - skriptas įterpia eilutę(-es) į teisingų metų sekciją „Euro“ skirtuke
@@ -17,6 +20,7 @@
 
 const CONFIG = {
   RSS_URL: 'https://zwei-euro.com/en/rss.xml',
+  SHEET_ID: '1B5MiXhmyL5631Rr4EVd77p6WYcuXs6e_CcJdkoaWoN0',
   EURO_SHEET: 'Euro',
   NEWS_SHEET: 'Naujienos',
   YEARS_AHEAD: 2,          // tikrinami metai: šie + 2
@@ -87,6 +91,8 @@ function onOpen() {
     .addItem('Patikrinti naujienas dabar', 'checkNews')
     .addItem('Perkelti pažymėtas į „Euro“', 'transferSelected')
     .addSeparator()
+    .addItem('Puslapio (Web app) slaptažodis', 'showApiKey')
+    .addSeparator()
     .addItem('Įjungti savaitinį tikrinimą', 'setupWeeklyTrigger')
     .addItem('Išjungti savaitinį tikrinimą', 'removeTriggers')
     .addToUi();
@@ -114,10 +120,10 @@ function removeTriggers() {
 /* ------------------------------------------------------------------ */
 
 function checkNews() {
-  const lock = LockService.getDocumentLock();
+  const lock = LockService.getDocumentLock() || LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    const ss = SpreadsheetApp.getActive();
+    const ss = ss_();
     const now = new Date();
     const minYear = now.getFullYear();
     const maxYear = minYear + CONFIG.YEARS_AHEAD;
@@ -162,6 +168,7 @@ function checkNews() {
     const msg = out.length ? 'Rasta naujų naujienų: ' + out.length : 'Naujų naujienų nerasta';
     Logger.log(msg);
     toast_(msg);
+    return out.length;
   } finally {
     lock.releaseLock();
   }
@@ -172,10 +179,10 @@ function checkNews() {
 /* ------------------------------------------------------------------ */
 
 function transferSelected() {
-  const lock = LockService.getDocumentLock();
+  const lock = LockService.getDocumentLock() || LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    const ss = SpreadsheetApp.getActive();
+    const ss = ss_();
     const news = getNewsSheet_(ss);
     const euro = ss.getSheetByName(CONFIG.EURO_SHEET);
     if (!euro) throw new Error('Nerastas skirtukas „' + CONFIG.EURO_SHEET + '“');
@@ -558,4 +565,108 @@ function toDate_(s) {
 
 function toast_(msg) {
   try { SpreadsheetApp.getActive().toast(msg, '2 € monetos', 8); } catch (e) { /* paleista laikmačiu */ }
+}
+
+/* ------------------------------------------------------------------ */
+/*  3) Web app kolekcijos puslapiui                                    */
+/* ------------------------------------------------------------------ */
+
+function ss_() {
+  try { const a = SpreadsheetApp.getActive(); if (a) return a; } catch (e) {}
+  return SpreadsheetApp.openById(CONFIG.SHEET_ID);
+}
+
+function apiKey_() {
+  const props = PropertiesService.getScriptProperties();
+  let k = props.getProperty('API_KEY');
+  if (!k) { k = Utilities.getUuid().replace(/-/g, '').slice(0, 16); props.setProperty('API_KEY', k); }
+  return k;
+}
+
+function showApiKey() {
+  SpreadsheetApp.getUi().alert('Puslapio slaptažodis',
+    'Įvesk jį kolekcijos puslapyje, kai paklaus:\n\n' + apiKey_() +
+    '\n\nNiekam jo neduok – su juo galima keisti lentelę.', SpreadsheetApp.getUi().ButtonSet.OK);
+}
+
+function json_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  if (p.key !== apiKey_()) return json_({ ok: false, error: 'bad_key' });
+  try { return json_({ ok: true, groups: readCollection_() }); }
+  catch (err) { return json_({ ok: false, error: String(err) }); }
+}
+
+function doPost(e) {
+  let b = {};
+  try { b = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'bad_json' }); }
+  if (b.key !== apiKey_()) return json_({ ok: false, error: 'bad_key' });
+  try {
+    if (b.action === 'news') return json_({ ok: true, found: checkNews() });
+    const n = applyRequests_(b.requests || []);
+    return json_({ ok: true, applied: n });
+  } catch (err) { return json_({ ok: false, error: String(err) }); }
+}
+
+/** Tas pats sąrašas, kurį puslapis gauna Claude viduje. */
+function readCollection_() {
+  const sh = ss_().getSheetByName(CONFIG.EURO_SHEET);
+  const n = sh.getLastRow();
+  const vals = sh.getRange(1, 1, n, 8).getDisplayValues();
+  const bgC = sh.getRange(1, 3, n, 1).getBackgrounds();
+  const bgG = sh.getRange(1, 7, n, 1).getBackgrounds();
+  const cl = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().replace(/^"+|"+$/g, '').trim();
+  const G = []; let cur = null;
+  vals.forEach((raw, i) => {
+    const row = i + 1, v = raw.map(cl);
+    if (/^(year |total)/i.test(v[0])) return;
+    if (/^\d{4}(\s|$)/.test(v[0]) && !v.slice(1).some(Boolean)) { cur = { t: v[0], r: [] }; G.push(cur); return; }
+    if (!cur) return;
+    if (v[1]) cur.r.push({ d: v[0], c: v[1], i: v[2], m: v[3], s: hexStatus_(bgC[i][0]), w: [row, 2] });
+    if (v[5]) cur.r.push({ d: v[4], c: v[5], i: v[6], m: v[7], s: hexStatus_(bgG[i][0]), w: [row, 6] });
+  });
+  return G;
+}
+
+function hexStatus_(hex) {
+  const m = String(hex || '').match(/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i);
+  if (!m) return 0;
+  const r = parseInt(m[1], 16) / 255, g = parseInt(m[2], 16) / 255, b = parseInt(m[3], 16) / 255;
+  if (g > 0.65 && b < 0.35 && r < g) return 1;
+  if (Math.abs(r - g) < 0.05 && Math.abs(g - b) < 0.05 && r < 0.85) return 2;
+  return 0;
+}
+
+/** Vykdo puslapio siunčiamus pakeitimus: fono spalvą ir langelių reikšmes (tik „Euro“, stulpeliai A–H). */
+function applyRequests_(reqs) {
+  const sh = ss_().getSheetByName(CONFIG.EURO_SHEET);
+  const sheetId = sh.getSheetId();
+  const cellOf = rg => {
+    if (!rg || rg.sheetId !== sheetId) throw new Error('netinkamas lapas');
+    const row = rg.startRowIndex + 1, col = rg.startColumnIndex + 1;
+    if (row < 2 || col < 1 || col > 8) throw new Error('netinkamas langelis');
+    return sh.getRange(row, col);
+  };
+  const hex = c => '#' + ['red', 'green', 'blue']
+    .map(k => ('0' + Math.round((c[k] || 0) * 255).toString(16)).slice(-2)).join('');
+  let n = 0;
+  reqs.forEach(q => {
+    if (q.repeatCell) {
+      const f = q.repeatCell.cell.userEnteredFormat || {};
+      const c = (f.backgroundColorStyle && f.backgroundColorStyle.rgbColor) || f.backgroundColor;
+      if (c) { cellOf(q.repeatCell.range).setBackground(hex(c)); n++; }
+    } else if (q.updateCells) {
+      const v = ((q.updateCells.rows || [])[0] || {}).values || [{}];
+      const u = (v[0] || {}).userEnteredValue;
+      const cell = cellOf(q.updateCells.range);
+      if (!u) cell.setValue('');
+      else if ('numberValue' in u) cell.setValue(u.numberValue);
+      else cell.setValue(String(u.stringValue || ''));
+      n++;
+    }
+  });
+  return n;
 }
