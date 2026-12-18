@@ -73,7 +73,7 @@ details[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
 .ph{flex:none;width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--line);cursor:zoom-in;border:1px solid var(--line)}
 .pv{position:fixed;inset:0;z-index:30;background:rgb(0 0 0/.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}.pv[hidden]{display:none}.pv img{max-width:min(92vw,520px);max-height:70vh;border-radius:50%;background:#222}.pv p{color:#fff;margin:0;text-align:center;max-width:520px;font-size:15px}
 .setup{border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px;display:grid;gap:10px}.setup[hidden]{display:none}.setup .edb{flex-wrap:wrap}.setup h2{margin:0;font-size:18px}.setup label{display:grid;gap:4px;font-size:14px;color:var(--mute)}.setup input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:44px}.setup .tg{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px;min-height:44px}.setup .tg input{width:22px;height:22px;min-height:0;margin:0;accent-color:#99cc00}
-.row{touch-action:manipulation}.row .i.tap{outline:2px dashed var(--ink);outline-offset:-3px}
+.row{touch-action:pan-y pinch-zoom}.sw{position:relative;overflow:hidden;border-top:1px solid var(--line)}.sw>.row{border-top:0;position:relative;z-index:1;transition:transform .2s}.sw.drag>.row{transition:none}.sw.open>.row{transform:translateX(-96px)}.del{position:absolute;right:0;top:0;bottom:0;width:96px;border:0;background:#d93025;color:#fff;font:inherit;font-weight:600;font-size:15px;cursor:pointer}.toast{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 24px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 10px 10px 16px;font-size:15px;box-shadow:0 6px 24px rgb(0 0 0/.25)}.toast[hidden]{display:none}.toast span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.toast button{flex:none;font:inherit;font-weight:700;color:var(--bg);background:none;border:1px solid currentColor;border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer}.edbox .danger{margin-right:auto;color:#d93025;border-color:#d93025}@media(prefers-reduced-motion:reduce){.sw>.row{transition:none}}.row .i.tap{outline:2px dashed var(--ink);outline-offset:-3px}
 .setup p{margin:0;font-size:14px;color:var(--mute)}
 </style></head><body>
 <div class="wrap">
@@ -96,9 +96,10 @@ details[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
 <label class="tg"><input type="checkbox" id="sPh"> Rodyti monetų nuotraukas</label>
 <div class="edb"><button type="button" class="chip" id="sPhotos">Užpildyti nuotraukas dabar</button><button type="button" class="chip" id="sCancel">Atšaukti</button><button type="submit" class="chip pri">Išsaugoti</button></div></form>
 <div id="years"></div>
-<div id="ed" class="ed" hidden><form id="edf" class="edbox"><h2>Redaguoti monetą</h2><label>Šalis<input name="c" autocomplete="off"></label><label>Kaina<input name="i" autocomplete="off"></label><label>Tema<textarea name="m" rows="3"></textarea></label><label>Pastaba / data<input name="d" autocomplete="off"></label><label id="edpL">Nuotraukos nuoroda<input name="p" type="url" autocomplete="off" placeholder="https://…"></label><p class="edn" id="edn"></p><div class="edb"><button type="button" class="chip" id="edc">Atšaukti</button><button type="submit" class="chip pri">Išsaugoti</button></div></form></div>
+<div id="ed" class="ed" hidden><form id="edf" class="edbox"><h2>Redaguoti monetą</h2><label>Šalis<input name="c" autocomplete="off"></label><label>Kaina<input name="i" autocomplete="off"></label><label>Tema<textarea name="m" rows="3"></textarea></label><label>Pastaba / data<input name="d" autocomplete="off"></label><label id="edpL">Nuotraukos nuoroda<input name="p" type="url" autocomplete="off" placeholder="https://…"></label><p class="edn" id="edn"></p><div class="edb"><button type="button" class="chip danger" id="eddel">Ištrinti</button><button type="button" class="chip" id="edc">Atšaukti</button><button type="submit" class="chip pri">Išsaugoti</button></div></form></div>
+<div id="toast" class="toast" role="status" hidden><span id="toastT"></span><button type="button" id="toastU">Atšaukti</button></div>
 <div id="pv" class="pv" hidden><img id="pvImg" alt="" referrerpolicy="no-referrer"><p id="pvCap"></p></div>
-<p class="note">Duomenys iš Google Sheets lapo „Euro“. Puslapis keičia tik tų eilučių langelius A–D, kurias pakeiti.</p>
+<p class="note">Duomenys iš Google Sheets lapo „Euro“. Puslapis keičia tik tas eilutes, kurias pakeiti ar ištrini (braukimas į kairę).</p>
 </div>
 <script>
 {
@@ -142,7 +143,7 @@ function render(){
   const open=q||openSet.has(g.t)?' open':'';
   return `<details data-t="${esc(g.t)}"${open}><summary><span class="y">${esc(y)}</span>${tag.length?`<span class="tag">${esc(tag.join(' '))}</span>`:''}<span class="cnt">${h} / ${g.r.length}</span><span class="mini"><i style="width:${pct.toFixed(1)}%"></i></span></summary>
 <div class="grid th"><span>Šalis</span><span>Kaina</span><span>Tema</span></div>
-${rows.map(({r,ri})=>{const v=disp(r),ph=showPh&&parseInt(g.t,10)>=PHOTO_FROM&&/^https:\/\//.test(r.p||'')?`<img class="ph" loading="lazy" referrerpolicy="no-referrer" alt="" onerror="this.remove()" src="${esc(r.p)}">`:'';return `<div class="grid row s${r.s}" tabindex="0" role="button" data-g="${gi}" data-r="${ri}"><span class="c">${esc(r.c)}</span><span class="i">${esc(v.i)}</span><span class="m"><span class="mt">${esc(v.m)}</span>${ph}</span></div>`}).join('')}</details>`;
+${rows.map(({r,ri})=>{const v=disp(r),ph=showPh&&parseInt(g.t,10)>=PHOTO_FROM&&/^https:\/\//.test(r.p||'')?`<img class="ph" loading="lazy" referrerpolicy="no-referrer" alt="" onerror="this.remove()" src="${esc(r.p)}">`:'';return `<div class="sw"><button type="button" class="del" tabindex="-1">Ištrinti</button><div class="grid row s${r.s}" tabindex="0" role="button" data-g="${gi}" data-r="${ri}"><span class="c">${esc(r.c)}</span><span class="i">${esc(v.i)}</span><span class="m"><span class="mt">${esc(v.m)}</span>${ph}</span></div></div>`}).join('')}</details>`;
  }).join('');
  $('#years').innerHTML=html||(D.length?'<p class="empty">Nieko nerasta.</p>':'<p class="empty">Duomenų dar nėra. Atidaryk „Nustatymai“ ir prijunk Google Sheets.</p>');
  stats();
@@ -173,7 +174,8 @@ async function readSheet(){
   if(!G.reduce((a,g)=>a+g.r.length,0))throw new Error('lape „Euro“ nerasta monetų');
   // dar neįrašyti pakeitimai lieka matomi
   const idx={};for(const g of G)for(const r of g.r)idx[r.w[0]+':'+r.w[1]]=r;
-  for(const k in pending){const p=pending[k],r=idx[p.row+':'+p.col];if(!r)continue;if(p.type==='bg')r.s=p.status;else r[p.f]=p.value;}
+  const delK=new Set();for(const k in pending){const p=pending[k],r=idx[p.row+':'+p.col];if(!r)continue;if(p.type==='del')delK.add(p.row+':'+p.col);else if(p.type==='bg')r.s=p.status;else r[p.f]=p.value;}
+  if(delK.size)G.forEach(g=>{g.r=g.r.filter(r=>!delK.has(r.w[0]+':'+r.w[1]))});
   const first=!known.size;
   const cur2=G.filter(g=>!isFut(g)).slice(0,2);
   for(const g of G){if(!known.has(g.t)){if(!first||cur2.includes(g)||isFut(g))openSet.add(g.t);known.add(g.t);}}
@@ -184,7 +186,7 @@ async function readSheet(){
  finally{reading=false;}
 }
 let pushT=null,pushing=false;
-function queueOp(op){const k=op.type==='bg'?`bg:${op.row}:${op.col}`:`v:${op.row}:${op.col}:${op.f}`;pending[k]=op;store.set('pending',pending);store.set('data',D);
+function queueOp(op){const k=op.type==='bg'?`bg:${op.row}:${op.col}`:op.type==='del'?`del:${op.row}:${op.col}`:`v:${op.row}:${op.col}:${op.f}`;pending[k]=op;store.set('pending',pending);store.set('data',D);
  clearTimeout(pushT);pushT=setTimeout(push,700);}
 async function push(){
  if(pushing||!Object.keys(pending).length)return;pushing=true;
@@ -192,6 +194,7 @@ async function push(){
  try{const j=await call('POST',{ops:Object.values(snap)});
   for(const k in snap)if(pending[k]===snap[k])delete pending[k];store.set('pending',pending);
   sh(j.skipped&&j.skipped.length?`Išsaugota, bet ${j.skipped.length} eil. nesutapo su lentele – paspausk „Atnaujinti“`:'Išsaugota',!!(j.skipped&&j.skipped.length));
+  if(Object.values(snap).some(o=>o.type==='del'))setTimeout(readSheet,300); // po trynimo eilučių numeriai pasislenka
  }catch(e){sh('Neišsaugota ('+e.message+'). Bus bandoma vėl.',true);setTimeout(push,15000);}
  finally{pushing=false;if(Object.keys(pending).length&&!Object.keys(pending).every(k=>snap[k]===pending[k]))push();}
 }
@@ -231,10 +234,37 @@ function inlineEdit(el){const g=+el.dataset.g,r=+el.dataset.r,rec=D[g].r[r],cell
  ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();fin(true);}else if(e.key==='Escape'){e.preventDefault();fin(false);}});
  ta.addEventListener('blur',()=>fin(true));}
 
-$('#years').addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();return;}const el=e.target.closest('.row');if(!el||e.target.closest('textarea,input'))return;
+$('#years').addEventListener('click',e=>{const db=e.target.closest('.del');if(db){const row=db.parentNode.querySelector('.row');if(row)askDelete(+row.dataset.g,+row.dataset.r);return;}
+ if(swFired){swFired=false;e.preventDefault();return;}
+ if(openSw&&!e.target.closest('.sw.open')){closeSw();return;}
+ if(lpFired){lpFired=false;e.preventDefault();return;}const el=e.target.closest('.row');if(!el||e.target.closest('textarea,input'))return;
  if(e.target.closest('.ph')){const rec=D[+el.dataset.g].r[+el.dataset.r];$('#pvImg').src=rec.p;$('#pvCap').textContent=rec.c+' – '+disp(rec).m;$('#pv').hidden=false;return;}
  if(editMode)return openEd(el);
  if(e.target.closest('.i'))tapPrice(el);else if(e.target.closest('.m'))inlineEdit(el);});
+/* ---- Trynimas: braukimas į kairę → „Ištrinti“ → 5 s „Atšaukti“ ---- */
+const SW_W=96;let sw=null,swFired=false,openSw=null,delPend=null,delT=null;
+function closeSw(){if(openSw){openSw.classList.remove('open');openSw.querySelector('.row').style.transform='';openSw=null;}}
+$('#years').addEventListener('pointerdown',e=>{const row=e.target.closest('.row');if(!row||e.pointerType==='mouse'&&e.button!==0||e.target.closest('input,textarea'))return;
+ const box=row.parentNode;if(openSw&&openSw!==box)closeSw();sw={box,row,x:e.clientX,y:e.clientY,base:box.classList.contains('open')?-SW_W:0,moving:false,dx:0};});
+$('#years').addEventListener('pointermove',e=>{if(!sw)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
+ if(!sw.moving){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){sw=null;return;}
+  if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.5&&(dx<0||sw.base)){sw.moving=true;sw.box.classList.add('drag');lpCancel();clearTimeout(tapT);lastTap={el:null,t:0};document.querySelectorAll('.row .i.tap').forEach(x=>x.classList.remove('tap'));}}
+ if(sw&&sw.moving){sw.dx=Math.max(-SW_W*1.4,Math.min(0,sw.base+dx));sw.row.style.transform=`translateX(${sw.dx}px)`;}});
+function swEnd(){if(!sw)return;const s0=sw;sw=null;if(!s0.moving)return;swFired=true;setTimeout(()=>{swFired=false},400);
+ s0.box.classList.remove('drag');s0.row.style.transform='';
+ if(s0.dx<-SW_W/2){s0.box.classList.add('open');openSw=s0.box;}else{s0.box.classList.remove('open');if(openSw===s0.box)openSw=null;}}
+['pointerup','pointercancel'].forEach(t=>$('#years').addEventListener(t,swEnd));
+function askDelete(g,r){closeSw();commitDelete();const rec=D[g].r[r];if(!rec)return;
+ undoStack=[];$('#undo').style.display='none';
+ D[g].r.splice(r,1);store.set('data',D);render();
+ delPend={g,r,rec};$('#toastT').textContent='Ištrinta: '+rec.c+(rec.i&&isMint(rec)?' '+rec.i:'')+(rec.m?' – '+rec.m:'');$('#toast').hidden=false;
+ clearTimeout(delT);delT=setTimeout(commitDelete,5000);}
+function commitDelete(){clearTimeout(delT);if(!delPend)return;const {rec}=delPend;delPend=null;$('#toast').hidden=true;
+ queueOp({type:'del',row:rec.w[0],col:rec.w[1],c:rec.c,m:rec.m});}
+$('#toastU').addEventListener('click',()=>{clearTimeout(delT);if(!delPend)return;const {g,r,rec}=delPend;delPend=null;D[g].r.splice(r,0,rec);store.set('data',D);render();$('#toast').hidden=true;});
+addEventListener('pagehide',commitDelete);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')commitDelete();});
+$('#eddel').addEventListener('click',()=>{if(!edCur)return;const [g,r]=edCur;closeEd();askDelete(g,r);});
 let lastTap={el:null,t:0},tapT=null;
 $('#years').addEventListener('pointerdown',e=>{const c=e.target.closest('.row .i');if(!c||editMode||c.querySelector('input'))return;
  lpX=e.clientX;lpY=e.clientY;lpFired=false;lpCancel();c.classList.add('lp');

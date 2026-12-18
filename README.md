@@ -3,6 +3,7 @@
 - `index.html` – kolekcijos puslapis (GitHub Pages). Veikia ir be interneto (`sw.js`).
   Spalvos: dvigubas bakstelėjimas ant kainos – balta → pilka → žalia.
   Kaina: ilgai palaikyk kainos langelį → atsidaro klaviatūra; kaina visada su €.
+  Trynimas: brauk eilutę į kairę → „Ištrinti“ (5 s galima atšaukti); arba „Redaguoti“ → „Ištrinti“.
   Nuotraukos: „Nustatymai“ → „Rodyti monetų nuotraukas“; paspaudus nuotrauką – padidinta.
 - `sw.js` – darbas be interneto. Pakeitus failus, jame padidink `VERSION`.
 - `Code.gs` – Google Apps Script prie lentelės (Extensions → Apps Script):

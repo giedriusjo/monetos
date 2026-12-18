@@ -84,7 +84,7 @@ function read_() {
 }
 
 /**
- * ops: [{type:'bg', row, col, c, status}] arba [{type:'val', row, col, c, f, value}]
+ * ops: [{type:'bg', row, col, c, status}], [{type:'val', row, col, c, f, value}] arba [{type:'del', row, col, c, m}]
  *  row – eilutės numeris (nuo 1), col – būsenos stulpelis (2 = C, 6 = G, skaičiuojant nuo 0),
  *  c – tikėtina šalis toje eilutėje (apsauga, jei eilutės pasislinko), f – laukas d/c/i/m/p.
  */
@@ -96,14 +96,32 @@ function write_(ops) {
     const OFF = { d: -2, c: -1, i: 0, m: 1 };
     const done = [], skipped = [];
     // šalies pakeitimus atliekam paskutinius, kad kiti tos eilutės pakeitimai dar atpažintų seną šalį
-    ops = ops.slice().sort(function (a, b) { return (a.f === 'c') - (b.f === 'c'); });
+    // trynimai – patys paskutiniai ir nuo apačios, kad kitų pakeitimų eilučių numeriai nepasislinktų
+    ops = ops.slice().sort(function (a, b) {
+      const da = a.type === 'del', db = b.type === 'del';
+      if (da !== db) return da - db;
+      if (da) return Number(b.row) - Number(a.row);
+      return (a.f === 'c') - (b.f === 'c');
+    });
     ops.forEach(function (o) {
       const row = Number(o.row), col = Number(o.col);
       if (!(row >= 1) || (col !== 2 && col !== 6)) { skipped.push(o); return; }
       // patikrinam, ar eilutėje vis dar ta pati šalis (šalis – stulpelis prieš būseną)
       const country = norm_(sh.getRange(row, col).getDisplayValue());
       if (o.c && country !== norm_(o.c)) { skipped.push(o); return; }
-      if (o.type === 'bg') {
+      if (o.type === 'del') {
+        // dar kartą patikrinam temą, kad neištrintume ne tos monetos
+        if (norm_(sh.getRange(row, col + 2).getDisplayValue()) !== norm_(o.m)) { skipped.push(o); return; }
+        if (col === 2 && sh.getRange(row, 6).getDisplayValue().trim()) {
+          // eilutėje yra ir antra moneta (E–H) – išvalom tik šią (A–D ir nuotrauką)
+          sh.getRange(row, 1, 1, 4).clearContent(); sh.getRange(row, 3).setBackground(null);
+          sh.getRange(row, PHOTO_COL).clearContent();
+        } else if (col === 6) {
+          sh.getRange(row, 5, 1, 4).clearContent(); sh.getRange(row, 7).setBackground(null);
+        } else {
+          sh.deleteRow(row); // metų ir bendra suma persiskaičiuoja pačios
+        }
+      } else if (o.type === 'bg') {
         sh.getRange(row, col + 1).setBackground(COLORS[o.status] || COLORS[0]);
       } else if (o.type === 'val' && (OFF.hasOwnProperty(o.f) || (o.f === 'p' && col === 2))) {
         const cell = o.f === 'p' ? sh.getRange(row, PHOTO_COL) : sh.getRange(row, col + 1 + OFF[o.f]);
