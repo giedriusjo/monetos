@@ -1,5 +1,5 @@
 /* 2 € monetos – service worker: veikia be interneto. Pakeitus failus, padidink VERSION. */
-const VERSION = 'v8';
+const VERSION = 'v9';
 const SHELL = 'shell-' + VERSION, IMG = 'img-v1';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png'];
 

@@ -1,22 +1,20 @@
 # 2 € monetų kolekcija
 
-- `index.html` – kolekcijos puslapis (metai kaip akordeonai, spalvos: balta → pilka → žalia, kainos įvedimas ilgai palaikius kainos langelį,
-  monetų nuotraukos iš I stulpelio su mygtuku „Nuotraukos“ joms įjungti/išjungti).
-- `Code.gs` – Google Apps Script, prikabintas prie lentelės (Extensions → Apps Script):
-  naujienų tikrinimas, perkėlimas į „Euro“, savaitinis laikmatis ir Web app puslapiui.
-- `apple-touch-icon.png`, `favicon.png` – ikonos.
+- `index.html` – kolekcijos puslapis (GitHub Pages). Veikia ir be interneto (`sw.js`).
+  Spalvos: dvigubas bakstelėjimas ant kainos – balta → pilka → žalia.
+  Kaina: ilgai palaikyk kainos langelį → atsidaro klaviatūra; kaina visada su €.
+  Nuotraukos: „Nustatymai“ → „Rodyti monetų nuotraukas“; paspaudus nuotrauką – padidinta.
+- `sw.js` – darbas be interneto. Pakeitus failus, jame padidink `VERSION`.
+- `Code.gs` – Google Apps Script prie lentelės (Extensions → Apps Script):
+  - A dalis: tarpininkas puslapiui (doGet/doPost, slaptas raktas), nuotraukų pildymas iš ECB (`fillPhotos`);
+  - B dalis: meniu „2 € monetos“ – naujienų tikrinimas (zwei-euro.com) į skirtuką „Naujienos“,
+    pažymėtų monetų perkėlimas į „Euro“, savaitinis tikrinimas.
 
-## Kaip puslapis jungiasi prie lentelės
-- Claude viduje – per Claude jungtis.
-- GitHub'e – per Apps Script Web app (doGet skaito, doPost įrašo).
-
-### Web app įjungimas (vieną kartą)
+## Pirmas įdiegimas
 1. Lentelėje: Extensions → Apps Script → įklijuok `Code.gs` → 💾.
-2. Deploy → New deployment → ⚙ Web app.
-   Execute as: **Me**, Who has access: **Anyone** → Deploy → leisk prieigą.
-3. Nukopijuok Web app URL (baigiasi `/exec`).
-4. Lentelėje: meniu „2 € monetos“ → „Puslapio (Web app) slaptažodis“ – nusikopijuok slaptažodį.
-5. Atidaryk puslapį, paspausk „Sheets: neprijungta…“ ir įvesk URL bei slaptažodį.
-   Arba vieną kartą atidaryk: `…/index.html#api=<URL>&key=<slaptažodis>`.
+2. Paleisk `setup()` (Run) – žurnale bus slaptas raktas (vėliau jį rodo ir meniu „2 € monetos“ → „Puslapio slaptas raktas“).
+3. Deploy → New deployment → Web app: Execute as **Me**, Who has access **Anyone** → nukopijuok /exec nuorodą.
+4. Puslapyje: „Nustatymai“ → įvesk nuorodą ir raktą.
 
-Pakeitus `Code.gs`: Deploy → Manage deployments → ✏ → Version: New version → Deploy (URL nesikeičia).
+## Atnaujinus `Code.gs`
+Deploy → Manage deployments → ✏️ → Version: **New version** → Deploy (nuoroda nesikeičia).
