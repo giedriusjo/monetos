@@ -1,6 +1,7 @@
 # 2 € monetų kolekcija
 
-- `index.html` – kolekcijos puslapis (metai kaip akordeonai, spalvos: balta → pilka → žalia, kainos įvedimas ilgai palaikius kainos langelį).
+- `index.html` – kolekcijos puslapis (metai kaip akordeonai, spalvos: balta → pilka → žalia, kainos įvedimas ilgai palaikius kainos langelį,
+  monetų nuotraukos iš I stulpelio su mygtuku „Nuotraukos“ joms įjungti/išjungti).
 - `Code.gs` – Google Apps Script, prikabintas prie lentelės (Extensions → Apps Script):
   naujienų tikrinimas, perkėlimas į „Euro“, savaitinis laikmatis ir Web app puslapiui.
 - `apple-touch-icon.png`, `favicon.png` – ikonos.

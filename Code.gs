@@ -615,18 +615,18 @@ function doPost(e) {
 function readCollection_() {
   const sh = ss_().getSheetByName(CONFIG.EURO_SHEET);
   const n = sh.getLastRow();
-  const vals = sh.getRange(1, 1, n, 8).getDisplayValues();
+  const vals = sh.getRange(1, 1, n, 9).getDisplayValues();
   const bgC = sh.getRange(1, 3, n, 1).getBackgrounds();
   const bgG = sh.getRange(1, 7, n, 1).getBackgrounds();
   const cl = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().replace(/^"+|"+$/g, '').trim();
   const G = []; let cur = null;
   vals.forEach((raw, i) => {
-    const row = i + 1, v = raw.map(cl);
+    const row = i + 1, v = raw.map(cl), photo = /^https?:\/\//i.test(v[8]) ? v[8] : '';
     if (/^(year |total)/i.test(v[0])) return;
-    if (/^\d{4}(\s|$)/.test(v[0]) && !v.slice(1).some(Boolean)) { cur = { t: v[0], r: [] }; G.push(cur); return; }
+    if (/^\d{4}(\s|$)/.test(v[0]) && !v.slice(1, 8).some(Boolean)) { cur = { t: v[0], r: [] }; G.push(cur); return; }
     if (!cur) return;
-    if (v[1]) cur.r.push({ d: v[0], c: v[1], i: v[2], m: v[3], s: hexStatus_(bgC[i][0]), w: [row, 2] });
-    if (v[5]) cur.r.push({ d: v[4], c: v[5], i: v[6], m: v[7], s: hexStatus_(bgG[i][0]), w: [row, 6] });
+    if (v[1]) cur.r.push({ d: v[0], c: v[1], i: v[2], m: v[3], p: photo, s: hexStatus_(bgC[i][0]), w: [row, 2] });
+    if (v[5]) cur.r.push({ d: v[4], c: v[5], i: v[6], m: v[7], p: '', s: hexStatus_(bgG[i][0]), w: [row, 6] });
   });
   return G;
 }
@@ -647,7 +647,7 @@ function applyRequests_(reqs) {
   const cellOf = rg => {
     if (!rg || rg.sheetId !== sheetId) throw new Error('netinkamas lapas');
     const row = rg.startRowIndex + 1, col = rg.startColumnIndex + 1;
-    if (row < 2 || col < 1 || col > 8) throw new Error('netinkamas langelis');
+    if (row < 2 || col < 1 || col > 9) throw new Error('netinkamas langelis');
     return sh.getRange(row, col);
   };
   const hex = c => '#' + ['red', 'green', 'blue']
